@@ -134,7 +134,9 @@ async function boot() {
     const on = (id, f) => $(id).onclick = () => { Snd.init(); Snd.ui(); f(); canvasFocus(); }; on('start', () => { Pad.wide(); startRace(); }); on('resume', () => pause(false)); on('restart', startRace); on('tomenu', toMenu); on('again', startRace); on('tomenu2', toMenu); on('snd', toggleSound); on('snd2', toggleSound); on('full', () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => { }); });
     toMenu(); placeCars(1, 0); camera(.016); Gfx.render(0, Game.focus); $('load').classList.add('gone'); try { sessionStorage.removeItem('gp-try'); } catch (x) { } requestAnimationFrame(frame);
   } catch (e) { console.error(e); const gl = /webgl/i.test(e.message + ''); let n = 9; try { n = +sessionStorage.getItem('gp-try') || 0; sessionStorage.setItem('gp-try', n + 1); } catch (x) { }
-    if (gl && n < 3) { $('load-t').textContent = 'Waiting for the graphics card…'; setTimeout(() => location.reload(), 1500 + n * 1500); return; }
-    try { sessionStorage.removeItem('gp-try'); } catch (x) { } $('retry').hidden = false; $('retry').onclick = () => location.reload(); $('load-t').textContent = gl ? 'Your browser could not start 3D graphics (WebGL2). Close other heavy tabs, turn on hardware acceleration in the browser settings, then reload.' : 'Something went wrong while drawing: ' + e.message; }
+    if (gl && n < 2) { $('load-t').textContent = 'Waiting for the graphics card… (try ' + (n + 2) + ' of 3)'; setTimeout(() => location.reload(), 1200 + n * 1000); return; }
+    try { sessionStorage.removeItem('gp-try'); } catch (x) { } $('retry').hidden = false; $('retry').onclick = () => location.reload();
+    if (gl) { $('load-t').textContent = 'This browser has 3D graphics (WebGL) switched off, so the race cannot start.'; $('nogl').hidden = false; const cp = $('copy'); if (navigator.clipboard) { cp.hidden = false; cp.onclick = () => navigator.clipboard.writeText(location.href).then(() => { cp.textContent = 'COPIED!'; }, () => { cp.hidden = true; }); } }
+    else $('load-t').textContent = 'Something went wrong while drawing: ' + e.message; }
 }
 boot();
