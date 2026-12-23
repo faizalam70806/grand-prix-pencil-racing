@@ -6,7 +6,9 @@ A 3D formula racing game that looks like a moving colored-pencil drawing on squa
 
 ## Play
 
-Download `grand-prix.html` and open it in a desktop browser with WebGL2 and hardware acceleration turned on. Press **Enter** to race.
+**[Play online](https://faizalam70806.github.io/grand-prix-pencil-racing/grand-prix.html)**, or download `grand-prix.html` and open it to play offline.
+
+You need a keyboard and a desktop browser with WebGL2 and hardware acceleration turned on. Press **Enter** to race.
 
 - Three laps of a 3.85 km circuit against two AI rivals
 - Easy, Medium and Hard
