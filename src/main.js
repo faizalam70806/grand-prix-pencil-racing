@@ -5,30 +5,32 @@ const Game = { state: 'load', cam: 2, diff: Store.get('diff', 2), t: 0, acc: 0, 
 const CAMS = ['ONBOARD', 'COCKPIT', 'CHASE'];
 const STEP = 1 / 120;
 
-function readInput() { const k = Game.keys, i = Game.inp; i.steer = (k.KeyA || k.ArrowLeft ? 1 : 0) - (k.KeyD || k.ArrowRight ? 1 : 0); i.thr = k.KeyW || k.ArrowUp ? 1 : 0; i.brk = k.KeyS || k.ArrowDown ? 1 : 0; i.rev = !!i.brk && !i.thr; return i; }
+function readInput() { const k = Game.keys, i = Game.inp; i.steer = clamp((k.KeyA || k.ArrowLeft ? 1 : 0) - (k.KeyD || k.ArrowRight ? 1 : 0) + Pad.steer, -1, 1); i.thr = k.KeyW || k.ArrowUp || Pad.gas ? 1 : 0; i.brk = k.KeyS || k.ArrowDown || Pad.brk ? 1 : 0; i.rev = !!i.brk && !i.thr; return i; }
 
 function startRace() { Snd.init(); Game.state = 'race'; Game.race.setDiff(Game.diff); Game.race.grid(); Game.parts.clear(); Game.skids.clear(); Game.acc = 0; Game.newRec = 0; Game.finT = 0; Game.off = 0; Game.cars.forEach(c => c.prev = null); Gfx.cam.clearViewOffset(); Screens.show(null); Game.C.yaw = Game.race.cars[0].psi; Game.C.init = false; $('toast').classList.remove('show'); HUD.lights(0, true); setLamps(0); canvasFocus(); }
 function toMenu() { Game.state = 'menu'; Game.race.demo(); Game.race.setDiff(Game.diff); Game.race.drv[1].pace = .94; Game.race.drv[2].pace = .93; Game.race.cars.forEach(c => c.powerK = 1); Game.parts.clear(); Game.skids.clear(); HUD.lights(0, false); setLamps(0); Game.tv.t = 0; Screens.diff(Game.diff); Screens.show('menu'); Game.cars.forEach(c => c.prev = null); }
 function pause(on) { if (on && Game.state === 'race') { Game.state = 'pause'; Screens.show('pause'); } else if (!on && Game.state === 'pause') { Game.state = 'race'; Screens.show(null); canvasFocus(); } }
+function nextCam() { if (Game.state !== 'race') return; Game.cam = (Game.cam + 1) % 3; Game.C.init = false; Store.set('cam', Game.cam); HUD.toast(CAMS[Game.cam] + ' CAMERA', INK, 900); }
+function resetMe() { if (Game.state === 'race' && Game.race.live) { Game.race.resetCar(Game.race.cars[0]); Game.C.init = false; } }
 const canvasFocus = () => { document.activeElement && document.activeElement.blur && document.activeElement.blur(); };
 function setDiff(d) { Game.diff = d; Store.set('diff', d); if (Game.state !== 'menu') Game.race.setDiff(d); Screens.diff(d); Snd.ui(1 + d * .1); }
 function toggleSound() { const on = Snd.toggle(); for (const id of ['snd', 'snd2']) $(id).lastElementChild.textContent = on ? 'SOUND: ON' : 'SOUND: OFF'; if (Game.state === 'race') HUD.toast(on ? 'SOUND ON' : 'SOUND OFF', INK, 900); document.querySelectorAll('.btn').forEach(b => b._paint && b._paint()); }
 
 addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return; const s = Game.state; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault(); Game.keys[e.code] = true; if (e.repeat) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return; const s = Game.state; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault(); Game.keys[e.code] = true; if (e.repeat) return; if (Pad.on && !Pad.coarse) Pad.mode(false);
   switch (e.code) {
     case 'Enter': case 'NumpadEnter': e.preventDefault(); if (s === 'menu' || s === 'results') { Snd.init(); Snd.ui(); startRace(); } else if (s === 'pause') pause(false); break;
     case 'Escape': if (s === 'race') pause(true); else if (s === 'pause') pause(false); else if (s === 'results') toMenu(); break;
-    case 'KeyC': if (s === 'race') { Game.cam = (Game.cam + 1) % 3; Game.C.init = false; Store.set('cam', Game.cam); HUD.toast(CAMS[Game.cam] + ' CAMERA', INK, 900); } break;
-    case 'KeyT': if (s === 'race' && Game.race.live) { Game.race.resetCar(Game.race.cars[0]); Game.C.init = false; } break;
+    case 'KeyC': nextCam(); break;
+    case 'KeyT': resetMe(); break;
     case 'KeyR': if (s === 'race' || s === 'pause' || s === 'results') startRace(); break;
     case 'KeyM': toggleSound(); break;
     case 'Digit1': case 'Digit2': case 'Digit3': case 'Numpad1': case 'Numpad2': case 'Numpad3': if (s !== 'race') setDiff(+e.code.slice(-1)); break;
   }
 });
 addEventListener('keyup', e => { Game.keys[e.code] = false; });
-addEventListener('blur', () => { Game.keys = {}; if (Game.state === 'race') pause(true); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { Game.keys = {}; pause(true); if (Snd.ready) Snd.ac.suspend(); } else if (Snd.ready) Snd.ac.resume(); });
+addEventListener('blur', () => { Game.keys = {}; Pad.clear(); if (Game.state === 'race') pause(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { Game.keys = {}; Pad.clear(); pause(true); if (Snd.ready) Snd.ac.suspend(); } else if (Snd.ready) Snd.ac.resume(); });
 
 // ---------------------------------------------------------------- effects ----
 function wheelPos(c, i, out) { const x = i < 2 ? (i ? -.8 : .8) : (i === 3 ? -.78 : .78), z = i < 2 ? 1.86 : -1.56, s = Math.sin(c.psi), k = Math.cos(c.psi); out.x = c.x + k * x + s * z; out.z = c.z - s * x + k * z; const o = c.o, d = (out.x - o.x) * o.nx + (out.z - o.z) * o.nz, a = (out.x - o.x) * o.tx + (out.z - o.z) * o.tz; out.y = crossY(o, d) + a * o.grade; out.d = d; return out; }
@@ -71,13 +73,14 @@ function camera(dt) {
   if (G.state === 'menu' || G.state === 'results' || me.fin) { // television cameras
     const tv = G.tv; tv.t -= dt; if (tv.t <= 0) { tv.n = (tv.n || 0) + 1; tv.mode = [0, 1, 0, 2][tv.n % 4]; tv.t = tv.mode === 0 ? 7.5 : 7; tv.who = G.state === 'menu' ? [0, 1, 2, 0][tv.n % 4] : 0; if (tv.mode === 0) { const c = race.cars[tv.who], s = c.s + (c.speed || 40) * 3.4, o = trackAt(G.T, s, {}), sd = Math.abs(o.k) > .002 ? -Math.sign(o.k) : (tv.n & 2 ? 1 : -1), d = sd * ((sd > 0 ? o.bl : o.br) - .7); tv.p = new V3(o.x + o.nx * d, crossY(o, d) + 1.9, o.z + o.nz * d); } tv.a = tv.n * 1.9; tv.init = false; }
     const f = G.cars[tv.who || 0], c = race.cars[tv.who || 0]; if (tv.mode === 0) { cam.position.copy(tv.p); const d = Math.hypot(f.rx - tv.p.x, f.rz - tv.p.z); fov = clamp(1250 / (d + 10), 14, 62); _v.set(f.rx, f.ry + .7, f.rz); } else { tv.a += dt * (tv.mode === 1 ? .16 : .09); const a = f.rpsi + Math.PI + tv.a % TAU, r = tv.mode === 1 ? 7.6 : 27, h = tv.mode === 1 ? 1.9 : 13; const x = f.rx + Math.sin(a) * r, z = f.rz + Math.cos(a) * r; cam.position.set(x, Math.max(f.ry + h, G.T.height(x, z, true) + 1.2), z); _v.set(f.rx, f.ry + .6, f.rz); fov = tv.mode === 1 ? 52 : 46; } cam.lookAt(_v); G.focus = f.root.position; G.speedK = 0;
-    if (G.state === 'menu' && innerWidth > 900) { const w = innerWidth, h = innerHeight; cam.setViewOffset(w, h, -w * .20, 0, w, h); } else cam.clearViewOffset();
+    if (G.state === 'menu' && innerWidth > 900 && !Pad.on) { const w = innerWidth, h = innerHeight; cam.setViewOffset(w, h, -w * .20, 0, w, h); } else cam.clearViewOffset();
   } else {
     if (cam.view && cam.view.enabled) cam.clearViewOffset();
     if (G.cam === 2) { const sl = v > 6 ? Math.atan2(me.vy, Math.max(6, me.vx)) * .55 : 0, ty = m.rpsi + (me.vx < -2 ? 0 : sl); if (!C.init) { C.yaw = ty; C.y = m.ry; C.d = 6.6; C.sp = me.sPitch; C.init = true; } C.yaw += wrapPi(ty - C.yaw) * (1 - Math.exp(-(5.2 + v * .05) * dt)); C.y = damp(C.y, m.ry, 14, dt); if (Math.abs(C.y - m.ry) > 1.2) C.y = m.ry; C.sp = damp(C.sp, me.sPitch, 5, dt); C.d = damp(C.d, 6.5 + v * .013 - clamp(me.ax, -30, 15) * .022 * -1, 5, dt); const sx = Math.sin(C.yaw), cz = Math.cos(C.yaw), h = 2.15 - Math.sin(C.sp) * C.d; cam.position.set(m.rx - sx * C.d + sh(1), C.y + h + sh(2), m.rz - cz * C.d + sh(3)); _v.set(m.rx + sx * 7, C.y + .95 + Math.sin(C.sp) * 7, m.rz + cz * 7); cam.lookAt(_v); fov = 56 + sstep(25, 92, v) * 15; vpy = .56; }
     else { m.root.updateMatrixWorld(true); const onb = G.cam === 0; _v.set(0, onb ? 1.27 : .925, onb ? -.50 : -.06).applyMatrix4(m.body.matrixWorld); cam.position.copy(_v); cam.position.x += sh(1) * .25; cam.position.y += sh(2) * .25; const lk = clamp(me.delta * 1.0 + me.r * .05, -.20, .20); if (!C.init) { C.lk = 0; C.init = true; } C.lk = damp(C.lk || 0, lk, 6, dt); _v.set(Math.sin(C.lk) * 10, (onb ? 1.27 - 2.0 : .925 - 1.15), Math.cos(C.lk) * 10).applyMatrix4(m.body.matrixWorld); _q.setFromRotationMatrix(m.body.matrixWorld); cam.up.set(0, 1, 0).applyQuaternion(_q); cam.lookAt(_v); cam.rotateZ(sh(4) * .12); fov = (onb ? 62 : 64) + sstep(25, 92, v) * 12; vpy = .55; }
     G.focus = m.root.position; G.speedK = damp(G.speedK, sstep(48, 90, v), 4, dt);
   }
+  if (cam.aspect < 1.25) fov = Math.min(100, 2 * Math.atan(Math.tan(fov * Math.PI / 360) * Math.min(1.75, 1.25 / cam.aspect)) * 180 / Math.PI); // upright phone: keep the road in view
   cam.fov = G.state === 'menu' || me.fin ? damp(cam.fov, fov, 9, dt) : damp(cam.fov, fov, 6, dt); const u = Gfx.compMat.uniforms; u.uSpeed.value = G.speedK; u.uVP.value.set(vpx, vpy);
 }
 
@@ -101,7 +104,7 @@ function guardContext(canvas) {
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); Gfx.lost = true; Gfx.lite = true; Store.set('lite', Date.now()); pause(true); $('load').classList.remove('gone'); $('load-t').textContent = 'Graphics were interrupted. Redrawing…'; clearTimeout(guardContext.t); guardContext.t = setTimeout(() => { if (Gfx.lost) location.reload(); }, 6000); });
   canvas.addEventListener('webglcontextrestored', () => setTimeout(() => { try { Gfx.lost = false; Gfx.maxTex = Math.min(Gfx.maxTex, 4096); Gfx.restore(); Perf.hold = 3000; HUD.build(); HUD.lamp = null; Screens.lw = 0; Screens.fit(); repaint(document.body); $('load').classList.add('gone'); } catch (err) { console.error(err); location.reload(); } }, 60));
 }
-let rzT; addEventListener('resize', () => { resize(); clearTimeout(rzT); rzT = setTimeout(() => { Screens.fit(); const c = Screens.cur; if (c && $(c)) repaint($(c)); }, 120); });
+let rzT; addEventListener('resize', () => { resize(); clearTimeout(rzT); rzT = setTimeout(() => { Screens.fit(); const c = Screens.cur; repaint(c && $(c) ? $(c) : $('hud')); repaint($('touch')); }, 120); });
 
 // ------------------------------------------------------------------- loop ----
 function simulate(dt) { const race = Game.race; Game.acc += dt; let n = 0; const inp = readInput(); while (Game.acc >= STEP && n < 14) { race.cars.forEach((c, i) => { const p = Game.cars[i].prev || (Game.cars[i].prev = {}); p.x = c.x; p.y = c.y; p.z = c.z; p.psi = c.psi; }); race.step(STEP, inp, Game.auto); Game.acc -= STEP; n++; } if (n >= 14) Game.acc = 0; }
@@ -111,7 +114,7 @@ function frame(now) {
 function advance(dt) {
   const G = Game, race = G.race, me = race.cars[0]; const run = G.state !== 'pause'; if (run) { G.t += dt; simulate(dt); effects(dt); G.parts.update(dt); animateEnv(G.t); } placeCars(clamp(G.acc / STEP, 0, 1), dt); camera(run ? dt : 0); G.tick++;
   if (G.state === 'race') { HUD.update(race, G.t, G.tick);
-    if (!me.fin) { if (me.wrongT > 1) { if (G.tick % 90 === 0) HUD.toast('WRONG WAY!', REDP, 1300, true); } else if (me.surf >= 2 && me.speed < 6 && race.live) { G.off += dt; if (G.off > 3) { HUD.toast('PRESS T TO RESET', REDP, 1600); G.off = -4; } } else G.off = Math.min(G.off, 0); }
+    if (!me.fin) { if (me.wrongT > 1) { if (G.tick % 90 === 0) HUD.toast('WRONG WAY!', REDP, 1300, true); } else if (me.surf >= 2 && me.speed < 6 && race.live) { G.off += dt; if (G.off > 3) { HUD.toast(Pad.on ? 'TAP ↺ TO RESET' : 'PRESS T TO RESET', REDP, 1600); G.off = -4; } } else G.off = Math.min(G.off, 0); }
     if (me.fin && G.finT > 0) { G.finT -= dt; if (G.finT <= 0) { G.state = 'results'; Screens.results(race, G.newRec); Screens.show('results'); } } }
   if (G.state === 'results' && G.tick % 20 === 0) Screens.results(race, G.newRec);
   const cam = Gfx.cam; if (Snd.ready) { cam.getWorldDirection(_v); Snd.update(me, [race.cars[1], race.cars[2]], { x: cam.position.x, z: cam.position.z, yaw: Math.atan2(_v.x, _v.z) }, G.state === 'race' ? G.cam : 2, G.state === 'race' || (G.state === 'results'), dt); Snd.ac.state === 'running' && Snd.set(Snd.game.gain, G.state === 'race' ? 1 : G.state === 'results' ? .35 : 0, .1); }
@@ -122,13 +125,13 @@ async function boot() {
   const say = s => { $('load-t').textContent = s; return new Promise(r => setTimeout(r, 30)); };
   try {
     await Promise.all(['40px "Gochi Hand"', '40px "Patrick Hand"', '40px "Cabin Sketch"'].map(f => document.fonts.load(f, 'ABC'))).catch(() => { });
-    await say('Sharpening pencils…'); Gfx.lite = Date.now() - Store.get('lite', 0) < 864e5; guardContext($('c')); Gfx.init($('c')); const r = Gfx.r; U.tPaper.value = texPaper(); U.tHatch.value = texHatch(); U.tAtlas.value = buildAtlas();
+    await say('Sharpening pencils…'); Gfx.lite = matchMedia('(pointer:coarse)').matches || Date.now() - Store.get('lite', 0) < 864e5; guardContext($('c')); Gfx.init($('c')); const r = Gfx.r; U.tPaper.value = texPaper(); U.tHatch.value = texHatch(); U.tAtlas.value = buildAtlas();
     await say('Sketching mountains and sky…'); U.tHor.value = texHorizon(Gfx.maxTex); U.tCloud.value = texClouds(Gfx.maxTex); U.tSun.value = texSun(); Gfx.dome();
     await say('Tracing the circuit…'); const T = Game.T = buildTrack(); makeTerrain(T); buildTerrain(T); buildRoad(T);
     await say('Drawing grandstands and trees…'); buildScenery(T);
     await say('Colouring the racing cars…'); Game.cars = [0, 1, 2].map(buildCar); Game.race = new Race(T); Game.parts = new Particles(); Game.skids = new Skids(); resize(); Gfx.scene.updateMatrixWorld(true); Gfx.bakeStatic(-60, -350, 960);
-    Game.cam = Store.get('cam', 2); HUD.init(T); Screens.init(); document.querySelectorAll('.dif').forEach(b => b.onclick = () => { Snd.init(); setDiff(+b.dataset.d); canvasFocus(); });
-    const on = (id, f) => $(id).onclick = () => { Snd.init(); Snd.ui(); f(); canvasFocus(); }; on('start', startRace); on('resume', () => pause(false)); on('restart', startRace); on('tomenu', toMenu); on('again', startRace); on('tomenu2', toMenu); on('snd', toggleSound); on('snd2', toggleSound); on('full', () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => { }); });
+    Game.cam = Store.get('cam', 2); HUD.init(T); Screens.init(); Pad.init({ pause: () => pause(true), cam: nextCam, reset: resetMe }); document.querySelectorAll('.dif').forEach(b => b.onclick = () => { Snd.init(); setDiff(+b.dataset.d); canvasFocus(); });
+    const on = (id, f) => $(id).onclick = () => { Snd.init(); Snd.ui(); f(); canvasFocus(); }; on('start', () => { Pad.wide(); startRace(); }); on('resume', () => pause(false)); on('restart', startRace); on('tomenu', toMenu); on('again', startRace); on('tomenu2', toMenu); on('snd', toggleSound); on('snd2', toggleSound); on('full', () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => { }); });
     toMenu(); placeCars(1, 0); camera(.016); Gfx.render(0, Game.focus); $('load').classList.add('gone'); try { sessionStorage.removeItem('gp-try'); } catch (x) { } requestAnimationFrame(frame);
   } catch (e) { console.error(e); const gl = /webgl/i.test(e.message + ''); let n = 9; try { n = +sessionStorage.getItem('gp-try') || 0; sessionStorage.setItem('gp-try', n + 1); } catch (x) { }
     if (gl && n < 3) { $('load-t').textContent = 'Waiting for the graphics card…'; setTimeout(() => location.reload(), 1500 + n * 1500); return; }

@@ -8,7 +8,7 @@ A 3D formula racing game that looks like a moving colored-pencil drawing on squa
 
 **[Play online](https://faizalam70806.github.io/grand-prix-pencil-racing/grand-prix.html)**, or download `grand-prix.html` and open it to play offline.
 
-You need a keyboard and a desktop browser with WebGL2 and hardware acceleration turned on. Press **Enter** to race.
+It runs in computer and phone browsers with WebGL2 (on a computer, keep hardware acceleration turned on). Press **Enter** or tap **START RACE** to begin.
 
 - Three laps of a 3.85 km circuit against two AI rivals
 - Easy, Medium and Hard
@@ -30,6 +30,8 @@ You need a keyboard and a desktop browser with WebGL2 and hardware acceleration 
 | 1 / 2 / 3 | Select difficulty (in the menus) |
 | Enter | Start race |
 
+On a phone or tablet, on-screen controls appear: slide your left thumb to steer, and use your right thumb for gas and brake. The buttons at the top right reset the car, change the camera and pause. Hold the phone sideways for the best view.
+
 ## Build
 
 `grand-prix.html` is generated from the files in `src/`. After editing them, rebuild with Node.js (no packages needed):
@@ -45,6 +47,7 @@ node src/build.js
 | `src/models.js` | Cars, track and scenery |
 | `src/audio.js` | Synthesised sound |
 | `src/ui.js` | Menus, HUD and results |
+| `src/touch.js` | On-screen controls for phones and tablets |
 | `src/main.js` | Input, cameras, effects, game loop |
 
 ## Third-party work

@@ -264,7 +264,7 @@ function buildScenery(T) {
   { const pg = new GB(); pg.tube([0, 0, 0], [0, 1, 0], .045, .035, 5, METAL, .2); instanced(pg.geo(), Gfx.mat({}), flags, 400, (im, t, i) => { M4.compose(P3.set(t[0], t[1], t[2]), Q.identity(), S3.set(1, t[3], 1)); im.setMatrixAt(i, M4); im.setColorAt(i, Cc.setRGB(1, 1, 1)); }, 1);
     const g = new GB(), n = 8; for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n; g.quad([a * 1.9, -.6, 0], [b * 1.9, -.6, 0], [b * 1.9, .6, 0], [a * 1.9, .6, 0], [-1, 1, 1], .4, [a, 0, b, 1]); } instanced(g.geo(), Gfx.mat({ FLAG: '1.' }, { side: THREE.DoubleSide }), flags, 400, (im, t, i) => { M4.compose(P3.set(t[0], t[1] + t[3] - .65, t[2]), Q.setFromEuler(E.set(0, t[5] || .5, 0)), S3.setScalar(.75 + t[3] * .08)); im.setMatrixAt(i, M4); im.setColorAt(i, Cc.setRGB(...t[4])); }, 0); }
 }
-function updateLOD(p) { for (const l of Env.lod) { const c = l.im.boundingSphere.center, near = (c.x - p.x) ** 2 + (c.y - p.y) ** 2 + (c.z - p.z) ** 2 < l.d * l.d; l.im.visible = near; l.lo.visible = !near; } }
+function updateLOD(p) { for (const l of Env.lod) { const c = l.im.boundingSphere.center, near = (c.x - p.x) ** 2 + (c.y - p.y) ** 2 + (c.z - p.z) ** 2 < l.d * l.d * (Gfx.lite ? .4 : 1); l.im.visible = near; l.lo.visible = !near; } }
 function animateEnv(t) {
   if (Env.spin) { Env.spin.rotation.z = t * .07; const m = new THREE.Matrix4(); for (let i = 0; i < 18; i++) { const a = i / 18 * TAU + t * .07; m.makeTranslation(Math.cos(a) * Env.wr, Math.sin(a) * Env.wr, 0); Env.cabins.setMatrixAt(i, m); } Env.cabins.instanceMatrix.needsUpdate = true; }
   if (Env.balloons) Env.balloons.forEach((b, i) => { b.position.y = b.userData.y + Math.sin(t * .22 + i * 2) * 5; b.rotation.y = t * .05 + i; });

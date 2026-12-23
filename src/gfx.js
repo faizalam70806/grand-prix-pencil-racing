@@ -239,7 +239,7 @@ void main(){ vec3 d=normalize(vD); float az=atan(d.x,d.z)/6.2831853, el=degrees(
   o0=c; o1=vec4(.5,.5,0.,0.); }`;
 const PART_V = `precision highp float; in vec3 iPos,iVel; in vec4 iA; in vec3 iCol; out vec2 vQ; out vec4 vA; out vec3 vCol; out float vZ;
 void main(){ vQ=position.xy; vA=iA; vCol=iCol; vec4 v=viewMatrix*vec4(iPos,1.); 
- if(iA.y<1.5||iA.y>3.5){ float c=cos(iA.w),s=sin(iA.w); vec2 q=mat2(c,s,-s,c)*position.xy; v.xy+=q*iA.x; }
+ if(iA.y<1.5||iA.y>3.5){ float c=cos(iA.w),s=sin(iA.w); vec2 q=mat2(c,s,-s,c)*position.xy; v.xy+=q*iA.x*(iA.y<1.5?smoothstep(1.6,5.2,-v.z):1.); }
  else { vec3 ve=mat3(viewMatrix)*iVel; vec4 e=viewMatrix*vec4(iPos-iVel*(iA.y<2.5?.022:.035),1.); vec2 a=normalize((v.xy/max(.1,-v.z)-e.xy/max(.1,-e.z))+vec2(1e-6,1e-6)); vec4 b=mix(e,v,position.y*.5+.5); b.xy+=vec2(-a.y,a.x)*position.x*iA.x*max(1.,-v.z*.05); v=b; }
  vZ=-v.z; gl_Position=projectionMatrix*v; if(iA.x<=0.) gl_Position=vec4(2.,2.,2.,1.); }`;
 // iA: size, type (0 smoke, 1 dust, 2 spark, 3 debris, 4 flame), life 0..1, rotation

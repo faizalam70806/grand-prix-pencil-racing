@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Grand Prix — Pencil Racing</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><title>Grand Prix — Pencil Racing</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 28 8 20 24 4l4 4L12 24z' fill='%23ffd21c' stroke='%23222' stroke-width='2'/%3E%3C/svg%3E">
 <style>
 /* Handwriting fonts (SIL Open Font License 1.1): Patrick Hand © Patrick Wagesreiter; Gochi Hand © Huerta Tipografica; Cabin Sketch © Pablo Impallari, Igino Marini. */
@@ -62,6 +62,34 @@ tr.me td{background:rgba(255,214,31,.36)}.fl{color:#d3291f}
 #load b{font:400 62px "Gochi Hand",cursive;color:#d3291f}#load-t{font-size:26px;max-width:720px;padding:0 24px;text-align:center}
 #retry{margin-top:22px;padding:10px 34px;font:400 30px "Gochi Hand",cursive;background:#ffd61f;border:3px solid #2b2b33;border-radius:9px 5px 11px 6px}
 @media (max-width:900px){#menu{justify-content:center}#menu .sheet{transform-origin:center;margin:0}#h-order{display:none}}
+/* ---- touch: on-screen controls and phone layouts ---- */
+#touch,.thelp{display:none}
+body.touch{touch-action:manipulation;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+body.touch #touch.show{display:block;position:fixed;inset:0;z-index:4;pointer-events:none}
+.tc{position:relative;isolation:isolate;touch-action:none;pointer-events:auto;font:400 25px "Gochi Hand",cursive;display:flex;align-items:center;justify-content:center;transition:transform .08s,opacity .08s;opacity:.86}
+.tc.down{transform:scale(.94);opacity:1}
+#tc-steer{position:absolute;left:calc(14px + var(--sl));bottom:calc(14px + var(--sb));width:min(236px,44vw);height:104px}
+#tc-ped{position:absolute;right:calc(14px + var(--sr));bottom:calc(14px + var(--sb));display:flex;gap:10px;align-items:flex-end;pointer-events:auto;touch-action:none}
+#tc-brk{width:min(92px,21vw);height:92px}#tc-gas{width:min(92px,21vw);height:126px}
+#tc-top{position:absolute;right:calc(12px + var(--sr));top:calc(10px + var(--st));display:flex;gap:8px}#tc-top .tc{width:46px;height:46px}
+body.touch #h-order,body.touch .keys{display:none}
+body.touch .thelp{display:block;text-align:center;font-size:19px;line-height:1.35;color:#5a5b66;margin-top:8px}
+body.touch #h-pos{left:calc(14px + var(--sl));top:calc(14px + var(--st))}
+body.touch #h-time{top:calc(14px + var(--st))}
+body.touch #h-map{left:calc(14px + var(--sl));bottom:auto;top:calc(130px + var(--st))}
+body.touch #speedo{right:calc(12px + var(--sr));bottom:auto;top:calc(64px + var(--st));zoom:calc(var(--h)*.8)}
+body.touch #toast{font-size:min(44px,7vw)}body.touch #toast.big{font-size:min(84px,13vw,20vh)}
+body.touch .dif,body.touch .btn{height:58px}body.touch .btn.yel{height:80px}body.touch .row .btn{height:54px}
+body.touch #results .sheet{width:640px}body.touch #results th:last-child,body.touch #results td:last-child{display:none}
+.acts{display:block}body.touch .acts{display:flex;gap:12px;align-items:flex-end}body.touch .acts .btn{height:74px;margin-top:10px}
+@media (orientation:landscape) and (max-height:560px){
+body.touch #menu .sheet{width:960px;display:flex;gap:26px;align-items:center}body.touch .ml{flex:none;width:440px}body.touch .mr{flex:1}
+body.touch #pause .sheet{width:640px}body.touch #pause .pb{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}}
+@media (orientation:portrait){
+#tc-ped .tc{font-size:min(25px,5.4vw)}
+body.touch #h-time{left:14px;margin:0;top:calc(130px + var(--st))}body.touch #h-map{top:calc(224px + var(--st))}
+body.touch #speedo{top:calc(160px + var(--st));zoom:var(--h)}
+body.touch #lights{top:500px}body.touch #toast{top:44%}}
 @media (prefers-reduced-motion:reduce){#toast.show{animation:none}}
 </style></head><body>
 <canvas id="c" aria-label="Grand Prix racing game"></canvas>
@@ -71,13 +99,15 @@ tr.me td{background:rgba(255,214,31,.36)}.fl{color:#d3291f}
 <div class="panel" id="h-order"><div id="o0"><i></i><span id="on0"></span><span id="og0"></span></div><div id="o1"><i></i><span id="on1"></span><span id="og1"></span></div><div id="o2"><i></i><span id="on2"></span><span id="og2"></span></div></div>
 <div class="panel" id="h-map"><canvas id="minimap"></canvas></div><canvas id="speedo"></canvas>
 <div id="lights"></div><div id="toast" role="status"></div></div>
-<div class="screen" id="menu"><div class="sheet" data-m="1"><canvas id="logo" role="img" aria-label="Grand Prix"></canvas><div class="sub">Pencil Racing · 3 laps · 3.85 km · 3 drivers</div>
+<div id="touch"><div id="tc-top"><button class="tc" id="tc-reset" aria-label="Reset car to track"></button><button class="tc" id="tc-cam" aria-label="Change camera"></button><button class="tc" id="tc-pause" aria-label="Pause"></button></div>
+<div class="tc" id="tc-steer" aria-label="Steering"></div><div id="tc-ped"><div class="tc" id="tc-brk">BRAKE</div><div class="tc" id="tc-gas">GAS</div></div></div>
+<div class="screen" id="menu"><div class="sheet" data-m="1"><div class="ml"><canvas id="logo" role="img" aria-label="Grand Prix"></canvas><div class="sub">Pencil Racing · 3 laps · 3.85 km · 3 drivers</div><div class="thelp">Left thumb steers. Right thumb: gas and brake.<br>Hold the phone sideways for the best view.</div></div><div class="mr">
 <h3>DIFFICULTY</h3><div class="difs"><button class="dif" data-d="1">1 · EASY</button><button class="dif" data-d="2">2 · MEDIUM</button><button class="dif" data-d="3">3 · HARD</button></div><div id="rec"></div>
 <button class="btn yel" id="start">START RACE</button>
 <div class="keys"><div><kbd>W</kbd><kbd>↑</kbd>Accelerate</div><div><kbd>S</kbd><kbd>↓</kbd>Brake / reverse</div><div><kbd>A</kbd><kbd>D</kbd>Steering</div><div><kbd>C</kbd>Change camera</div><div><kbd>T</kbd>Reset car to track</div><div><kbd>R</kbd>Restart race</div><div><kbd>Esc</kbd>Pause</div><div><kbd>M</kbd>Toggle sound</div></div>
-<div class="row"><button class="btn" id="snd"><span>SOUND: ON</span></button><button class="btn" id="full">FULLSCREEN</button></div></div></div>
-<div class="screen" id="pause"><div class="sheet"><h2>PAUSED</h2><button class="btn yel" id="resume">RESUME</button><button class="btn" id="restart">RESTART RACE</button><button class="btn" id="snd2"><span>SOUND: ON</span></button><button class="btn" id="tomenu">MAIN MENU</button></div></div>
-<div class="screen" id="results"><div class="sheet"><h2 id="r-title"></h2><div class="small">RACE RESULTS · 3 LAPS</div><table><thead><tr><th></th><th>DRIVER</th><th>TIME</th><th>BEST LAP</th><th>TOP KM/H</th></tr></thead><tbody id="r-body"></tbody></table><div class="small" id="r-laps"></div><div class="small" id="r-rec"></div><div class="small" id="r-note"></div><button class="btn yel" id="again">RACE AGAIN</button><button class="btn" id="tomenu2">MAIN MENU</button></div></div>
+<div class="row"><button class="btn" id="snd"><span>SOUND: ON</span></button><button class="btn" id="full">FULLSCREEN</button></div></div></div></div>
+<div class="screen" id="pause"><div class="sheet"><h2>PAUSED</h2><div class="pb"><button class="btn yel" id="resume">RESUME</button><button class="btn" id="restart">RESTART RACE</button><button class="btn" id="snd2"><span>SOUND: ON</span></button><button class="btn" id="tomenu">MAIN MENU</button></div></div></div>
+<div class="screen" id="results"><div class="sheet"><h2 id="r-title"></h2><div class="small">RACE RESULTS · 3 LAPS</div><table><thead><tr><th></th><th>DRIVER</th><th>TIME</th><th>BEST LAP</th><th>TOP KM/H</th></tr></thead><tbody id="r-body"></tbody></table><div class="small" id="r-laps"></div><div class="small" id="r-rec"></div><div class="small" id="r-note"></div><div class="acts"><button class="btn yel" id="again">RACE AGAIN</button><button class="btn" id="tomenu2">MAIN MENU</button></div></div></div>
 <div id="load"><b>GRAND PRIX</b><div id="load-t">Opening the sketchbook…</div><button id="retry" hidden>TRY AGAIN</button></div>
 <script>var THREE=(()=>{var La=Object.defineProperty;var ah=Object.getOwnPropertyDescriptor;var oh=Object.getOwnPropertyNames;var lh=Object.prototype.hasOwnProperty;var ch=(i,t)=>{for(var e in t)La(i,e,{get:t[e],enumerable:!0})},hh=(i,t,e,n)=>{if(t&&typeof t=="object"||typeof t=="function")for(let s of oh(t))!lh.call(i,s)&&s!==e&&La(i,s,{get:()=>t[s],enumerable:!(n=ah(t,s))||n.enumerable});return i};var uh=i=>hh(La({},"__esModule",{value:!0}),i);var Gm={};ch(Gm,{BackSide:()=>Se,Box3:()=>tn,BoxGeometry:()=>Gn,BufferAttribute:()=>ze,BufferGeometry:()=>we,CanvasTexture:()=>as,ClampToEdgeWrapping:()=>Je,Color:()=>Xt,ColorManagement:()=>kt,ConeGeometry:()=>cs,CylinderGeometry:()=>Pi,DataTexture:()=>si,DepthFormat:()=>Ke,DepthTexture:()=>dn,DoubleSide:()=>nn,DynamicDrawUsage:()=>Uo,Euler:()=>vn,FloatType:()=>De,FrontSide:()=>Mn,GLSL3:()=>Es,Group:()=>Pn,HalfFloatType:()=>Ve,IcosahedronGeometry:()=>hs,InstancedBufferAttribute:()=>ri,InstancedBufferGeometry:()=>gs,InstancedMesh:()=>ss,LatheGeometry:()=>us,LinearFilter:()=>ye,LinearMipmapLinearFilter:()=>Un,LinearSRGBColorSpace:()=>ni,Matrix3:()=>Lt,Matrix4:()=>Kt,Mesh:()=>Ne,NearestFilter:()=>ie,NoBlending:()=>Dn,NoColorSpace:()=>fn,NormalBlending:()=>Xn,Object3D:()=>je,OrthographicCamera:()=>Di,PerspectiveCamera:()=>Ie,PlaneGeometry:()=>oi,Quaternion:()=>Qe,REVISION:()=>Or,RGBAFormat:()=>He,RawShaderMaterial:()=>Li,RedFormat:()=>Oi,RepeatWrapping:()=>wi,Scene:()=>ts,ShaderMaterial:()=>en,Sphere:()=>yn,SphereGeometry:()=>ds,Texture:()=>Me,TorusGeometry:()=>fs,UnsignedByteType:()=>Le,UnsignedIntType:()=>Ge,Vector2:()=>Nt,Vector3:()=>U,Vector4:()=>jt,WebGLRenderTarget:()=>Pe,WebGLRenderer:()=>wa});/**
  * @license
@@ -5075,7 +5105,7 @@ void main(){ vec3 d=normalize(vD); float az=atan(d.x,d.z)/6.2831853, el=degrees(
   o0=c; o1=vec4(.5,.5,0.,0.); }`;
 const PART_V = `precision highp float; in vec3 iPos,iVel; in vec4 iA; in vec3 iCol; out vec2 vQ; out vec4 vA; out vec3 vCol; out float vZ;
 void main(){ vQ=position.xy; vA=iA; vCol=iCol; vec4 v=viewMatrix*vec4(iPos,1.); 
- if(iA.y<1.5||iA.y>3.5){ float c=cos(iA.w),s=sin(iA.w); vec2 q=mat2(c,s,-s,c)*position.xy; v.xy+=q*iA.x; }
+ if(iA.y<1.5||iA.y>3.5){ float c=cos(iA.w),s=sin(iA.w); vec2 q=mat2(c,s,-s,c)*position.xy; v.xy+=q*iA.x*(iA.y<1.5?smoothstep(1.6,5.2,-v.z):1.); }
  else { vec3 ve=mat3(viewMatrix)*iVel; vec4 e=viewMatrix*vec4(iPos-iVel*(iA.y<2.5?.022:.035),1.); vec2 a=normalize((v.xy/max(.1,-v.z)-e.xy/max(.1,-e.z))+vec2(1e-6,1e-6)); vec4 b=mix(e,v,position.y*.5+.5); b.xy+=vec2(-a.y,a.x)*position.x*iA.x*max(1.,-v.z*.05); v=b; }
  vZ=-v.z; gl_Position=projectionMatrix*v; if(iA.x<=0.) gl_Position=vec4(2.,2.,2.,1.); }`;
 // iA: size, type (0 smoke, 1 dust, 2 spark, 3 debris, 4 flame), life 0..1, rotation
@@ -5443,7 +5473,7 @@ function buildScenery(T) {
   { const pg = new GB(); pg.tube([0, 0, 0], [0, 1, 0], .045, .035, 5, METAL, .2); instanced(pg.geo(), Gfx.mat({}), flags, 400, (im, t, i) => { M4.compose(P3.set(t[0], t[1], t[2]), Q.identity(), S3.set(1, t[3], 1)); im.setMatrixAt(i, M4); im.setColorAt(i, Cc.setRGB(1, 1, 1)); }, 1);
     const g = new GB(), n = 8; for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n; g.quad([a * 1.9, -.6, 0], [b * 1.9, -.6, 0], [b * 1.9, .6, 0], [a * 1.9, .6, 0], [-1, 1, 1], .4, [a, 0, b, 1]); } instanced(g.geo(), Gfx.mat({ FLAG: '1.' }, { side: THREE.DoubleSide }), flags, 400, (im, t, i) => { M4.compose(P3.set(t[0], t[1] + t[3] - .65, t[2]), Q.setFromEuler(E.set(0, t[5] || .5, 0)), S3.setScalar(.75 + t[3] * .08)); im.setMatrixAt(i, M4); im.setColorAt(i, Cc.setRGB(...t[4])); }, 0); }
 }
-function updateLOD(p) { for (const l of Env.lod) { const c = l.im.boundingSphere.center, near = (c.x - p.x) ** 2 + (c.y - p.y) ** 2 + (c.z - p.z) ** 2 < l.d * l.d; l.im.visible = near; l.lo.visible = !near; } }
+function updateLOD(p) { for (const l of Env.lod) { const c = l.im.boundingSphere.center, near = (c.x - p.x) ** 2 + (c.y - p.y) ** 2 + (c.z - p.z) ** 2 < l.d * l.d * (Gfx.lite ? .4 : 1); l.im.visible = near; l.lo.visible = !near; } }
 function animateEnv(t) {
   if (Env.spin) { Env.spin.rotation.z = t * .07; const m = new THREE.Matrix4(); for (let i = 0; i < 18; i++) { const a = i / 18 * TAU + t * .07; m.makeTranslation(Math.cos(a) * Env.wr, Math.sin(a) * Env.wr, 0); Env.cabins.setMatrixAt(i, m); } Env.cabins.instanceMatrix.needsUpdate = true; }
   if (Env.balloons) Env.balloons.forEach((b, i) => { b.position.y = b.userData.y + Math.sin(t * .22 + i * 2) * 5; b.rotation.y = t * .05 + i; });
@@ -5572,8 +5602,8 @@ const Screens = {
     document.querySelectorAll('kbd').forEach(k => drawnBG(k, (g, w, h, R) => { g.fillStyle = '#fffdf4'; g.fillRect(2, 2, w - 4, h - 4); g.strokeStyle = INK; g.lineWidth = 1.4; Sk.rect(g, 2.5, 2.5, w - 5, h - 5, R, 1.4, 1.5); }));
     this.fit();
   },
-  fit() { const h = innerHeight, w = innerWidth; if (w < 2 || h < 2) return; const lw = 440; if (this.lw !== lw) { drawLogo($('logo'), lw); this.lw = lw; } document.querySelectorAll('.sheet').forEach(s => { const H = s.offsetHeight, W = s.offsetWidth; if (H) s.style.setProperty('--k', Math.min(1.15, (h - 20) / H, (w - 20) / W).toFixed(3)); }); const hs = clamp(Math.min(w / 1250, h / 700), .52, 1.2); $('hud').style.setProperty('--h', hs.toFixed(3)); },
-  show(id) { for (const s of ['menu', 'pause', 'results']) $(s).classList.toggle('show', s === id); $('hud').classList.toggle('show', id === null || id === 'pause' || id === 'hud'); this.cur = id; this.fit(); if (id && $(id)) repaint($(id)); if (id === null) repaint($('hud')); },
+  fit() { const h = innerHeight, w = innerWidth; if (w < 2 || h < 2) return; const lw = 440; if (this.lw !== lw) { drawLogo($('logo'), lw); this.lw = lw; } document.querySelectorAll('.sheet').forEach(s => { const H = s.offsetHeight, W = s.offsetWidth; if (H) s.style.setProperty('--k', Math.min(1.15, (h - 20) / H, (w - 20) / W).toFixed(3)); }); const hs = Pad.on ? clamp(w > h ? Math.min(w / 1050, h / 560) : w / 640, .5, 1.1) : clamp(Math.min(w / 1250, h / 700), .52, 1.2); $('hud').style.setProperty('--h', hs.toFixed(3)); },
+  show(id) { for (const s of ['menu', 'pause', 'results']) $(s).classList.toggle('show', s === id); $('hud').classList.toggle('show', id === null || id === 'pause' || id === 'hud'); $('touch').classList.toggle('show', id === null); Pad.clear(); this.cur = id; this.fit(); if (id && $(id)) repaint($(id)); if (id === null) { repaint($('hud')); repaint($('touch')); } },
   diff(d) { document.querySelectorAll('.dif').forEach(b => { b.classList.toggle('on', +b.dataset.d === d); b._paint && b._paint(); }); const rec = Store.get('best' + d, 0); $('rec').textContent = rec ? `Best lap on ${DIFF[d].name}: ${fmt(rec)}` : `No lap recorded on ${DIFF[d].name} yet`; },
   results(race, rec) {
     const rows = race.results(), me = rows.find(r => r.car.idx === 0); $('r-title').textContent = me.pos === 1 ? 'VICTORY!' : me.pos === 2 ? 'SECOND PLACE' : 'THIRD PLACE'; const fl = Math.min(...rows.filter(r => r.best).map(r => r.best)); const t0 = rows[0].time;
@@ -5583,36 +5613,76 @@ const Screens = {
 };
 
 // ============================================================================
+//  TOUCH — on-screen steering, pedals and buttons for phones and tablets
+// ============================================================================
+const Pad = {
+  on: false, steer: 0, gas: 0, brk: 0, own: new Map(),
+  init(act) {
+    const ink = (g, w, h, R, fill, dark) => { const r = Math.min(w, h) * .22; const edge = () => { const o = () => (R() - .5) * 2.4; g.beginPath(); g.moveTo(r, 5); g.lineTo(w - r + o(), 4 + o()); g.quadraticCurveTo(w - 4, 5, w - 5, r); g.lineTo(w - 4 + o(), h - r + o()); g.quadraticCurveTo(w - 5, h - 4, w - r, h - 5); g.lineTo(r + o(), h - 4 + o()); g.quadraticCurveTo(5, h - 5, 4, h - r); g.lineTo(5, r); g.quadraticCurveTo(4, 5, r + o(), 5 + o()); g.closePath(); }; edge(); g.fillStyle = fill; g.globalAlpha = .62; g.fill(); g.save(); g.clip(); Sk.hatch(g, 0, 0, w, h, dark, R, 7, 3, .38, -.7); g.restore(); g.strokeStyle = INK; for (let p = 0; p < 2; p++) { g.globalAlpha = .85 - p * .3; g.lineWidth = 2.4 - p * .7; edge(); g.stroke(); } g.globalAlpha = 1; g.lineCap = g.lineJoin = 'round'; };
+    const tri = (g, x, y, s) => { g.beginPath(); g.moveTo(x - s, y); g.lineTo(x + s * .7, y - Math.abs(s) * .95); g.lineTo(x + s * .7, y + Math.abs(s) * .95); g.closePath(); g.fillStyle = INK; g.globalAlpha = .85; g.fill(); g.globalAlpha = 1; };
+    drawnBG($('tc-steer'), (g, w, h, R) => { ink(g, w, h, R, '#fbf7ea', '#cfc8b2'); tri(g, w * .2, h / 2, h * .2); tri(g, w * .8, h / 2, -h * .2); g.strokeStyle = INK; g.globalAlpha = .4; g.lineWidth = 2; Sk.line(g, w / 2, h * .24, w / 2, h * .76, R, 2); g.globalAlpha = 1; });
+    drawnBG($('tc-gas'), (g, w, h, R) => ink(g, w, h, R, '#8fd06a', '#3f8f35')); drawnBG($('tc-brk'), (g, w, h, R) => ink(g, w, h, R, '#f0786c', '#b81d14'));
+    const icon = (id, f) => drawnBG($(id), (g, w, h, R) => { ink(g, w, h, R, '#fbf7ea', '#dcd5bf'); g.strokeStyle = g.fillStyle = INK; g.lineWidth = 3; f(g, w, h, R); });
+    icon('tc-pause', (g, w, h, R) => { g.lineWidth = 5; Sk.line(g, w * .39, h * .31, w * .39, h * .69, R, 1); Sk.line(g, w * .61, h * .31, w * .61, h * .69, R, 1); });
+    icon('tc-cam', (g, w, h, R) => { Sk.rect(g, w * .25, h * .38, w * .5, h * .32, R, 1.5, 2); Sk.circle(g, w * .5, h * .54, w * .1, R, .6); Sk.line(g, w * .42, h * .3, w * .58, h * .3, R, 1); });
+    icon('tc-reset', (g, w, h, R) => { Sk.circle(g, w / 2, h / 2, w * .2, R, .6, -.5, 4.3); g.beginPath(); const x = w / 2 + Math.cos(-.5) * w * .2, y = h / 2 + Math.sin(-.5) * w * .2; g.moveTo(x - w * .13, y); g.lineTo(x + w * .08, y + h * .02); g.lineTo(x + w * .05, y - h * .18); g.closePath(); g.fill(); });
+    $('tc-pause').onclick = act.pause; $('tc-cam').onclick = act.cam; $('tc-reset').onclick = act.reset;
+    const de = document.documentElement; if (!(de.requestFullscreen || de.webkitRequestFullscreen)) $('full').style.display = 'none';
+    this.coarse = matchMedia('(pointer:coarse)').matches; this.mode(this.coarse);
+    // Each finger belongs to the control it landed on, so sliding off a button never drops it.
+    const zone = t => { const e = t.target; return e.closest && (e.closest('#tc-steer') ? 's' : e.closest('#tc-ped') ? 'p' : null); };
+    addEventListener('touchstart', e => { this.mode(true); for (const t of e.changedTouches) { const z = zone(t); if (z) this.own.set(t.identifier, z); } this.read(e); }, { passive: false });
+    addEventListener('touchmove', e => this.read(e), { passive: false });
+    for (const n of ['touchend', 'touchcancel']) addEventListener(n, e => { for (const t of e.changedTouches) this.own.delete(t.identifier); this.read(e); }, { passive: false });
+    addEventListener('gesturestart', e => e.preventDefault()); addEventListener('contextmenu', e => this.on && e.preventDefault());
+  },
+  mode(on) { if (this.on === on) return; this.on = on; document.body.classList.toggle('touch', on); this.clear(); Screens.fit(); repaint(document.body); },
+  clear() { this.own.clear(); this.steer = this.gas = this.brk = 0; this.show(); },
+  read(e) {
+    let st = 0, gas = 0, brk = 0, held = e.type === 'touchmove' && !e.target.closest('.scroll');
+    for (const t of e.touches) { const z = this.own.get(t.identifier); if (!z) continue; held = true;
+      if (z === 's') { const r = $('tc-steer').getBoundingClientRect(), k = (t.clientX - r.left - r.width / 2) / (r.width * .30); st = -clamp(Math.abs(k) < .12 ? 0 : k, -1, 1); }
+      else { const a = $('tc-gas').getBoundingClientRect(), b = $('tc-brk').getBoundingClientRect(); t.clientX > (b.right + a.left) / 2 ? gas = 1 : brk = 1; } }
+    if (held && e.cancelable) e.preventDefault(); this.steer = st; this.gas = gas; this.brk = brk; this.show();
+  },
+  show() { $('tc-steer').classList.toggle('down', this.steer !== 0); $('tc-gas').classList.toggle('down', !!this.gas); $('tc-brk').classList.toggle('down', !!this.brk); },
+  // Phones: fill the screen and turn sideways where the browser allows it (iPhone does not).
+  wide() { const de = document.documentElement; if (!this.on || document.fullscreenElement || !de.requestFullscreen) return; de.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => { }); }
+};
+
+// ============================================================================
 //  MAIN — input, cameras, effects, game flow
 // ============================================================================
 const Game = { state: 'load', cam: 2, diff: Store.get('diff', 2), t: 0, acc: 0, tick: 0, keys: {}, inp: { steer: 0, thr: 0, brk: 0, rev: false }, shake: 0, speedK: 0, C: { p: new V3(), yaw: 0, y: 0 }, tv: { t: 0, mode: 0 }, fovK: 0 };
 const CAMS = ['ONBOARD', 'COCKPIT', 'CHASE'];
 const STEP = 1 / 120;
 
-function readInput() { const k = Game.keys, i = Game.inp; i.steer = (k.KeyA || k.ArrowLeft ? 1 : 0) - (k.KeyD || k.ArrowRight ? 1 : 0); i.thr = k.KeyW || k.ArrowUp ? 1 : 0; i.brk = k.KeyS || k.ArrowDown ? 1 : 0; i.rev = !!i.brk && !i.thr; return i; }
+function readInput() { const k = Game.keys, i = Game.inp; i.steer = clamp((k.KeyA || k.ArrowLeft ? 1 : 0) - (k.KeyD || k.ArrowRight ? 1 : 0) + Pad.steer, -1, 1); i.thr = k.KeyW || k.ArrowUp || Pad.gas ? 1 : 0; i.brk = k.KeyS || k.ArrowDown || Pad.brk ? 1 : 0; i.rev = !!i.brk && !i.thr; return i; }
 
 function startRace() { Snd.init(); Game.state = 'race'; Game.race.setDiff(Game.diff); Game.race.grid(); Game.parts.clear(); Game.skids.clear(); Game.acc = 0; Game.newRec = 0; Game.finT = 0; Game.off = 0; Game.cars.forEach(c => c.prev = null); Gfx.cam.clearViewOffset(); Screens.show(null); Game.C.yaw = Game.race.cars[0].psi; Game.C.init = false; $('toast').classList.remove('show'); HUD.lights(0, true); setLamps(0); canvasFocus(); }
 function toMenu() { Game.state = 'menu'; Game.race.demo(); Game.race.setDiff(Game.diff); Game.race.drv[1].pace = .94; Game.race.drv[2].pace = .93; Game.race.cars.forEach(c => c.powerK = 1); Game.parts.clear(); Game.skids.clear(); HUD.lights(0, false); setLamps(0); Game.tv.t = 0; Screens.diff(Game.diff); Screens.show('menu'); Game.cars.forEach(c => c.prev = null); }
 function pause(on) { if (on && Game.state === 'race') { Game.state = 'pause'; Screens.show('pause'); } else if (!on && Game.state === 'pause') { Game.state = 'race'; Screens.show(null); canvasFocus(); } }
+function nextCam() { if (Game.state !== 'race') return; Game.cam = (Game.cam + 1) % 3; Game.C.init = false; Store.set('cam', Game.cam); HUD.toast(CAMS[Game.cam] + ' CAMERA', INK, 900); }
+function resetMe() { if (Game.state === 'race' && Game.race.live) { Game.race.resetCar(Game.race.cars[0]); Game.C.init = false; } }
 const canvasFocus = () => { document.activeElement && document.activeElement.blur && document.activeElement.blur(); };
 function setDiff(d) { Game.diff = d; Store.set('diff', d); if (Game.state !== 'menu') Game.race.setDiff(d); Screens.diff(d); Snd.ui(1 + d * .1); }
 function toggleSound() { const on = Snd.toggle(); for (const id of ['snd', 'snd2']) $(id).lastElementChild.textContent = on ? 'SOUND: ON' : 'SOUND: OFF'; if (Game.state === 'race') HUD.toast(on ? 'SOUND ON' : 'SOUND OFF', INK, 900); document.querySelectorAll('.btn').forEach(b => b._paint && b._paint()); }
 
 addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return; const s = Game.state; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault(); Game.keys[e.code] = true; if (e.repeat) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return; const s = Game.state; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault(); Game.keys[e.code] = true; if (e.repeat) return; if (Pad.on && !Pad.coarse) Pad.mode(false);
   switch (e.code) {
     case 'Enter': case 'NumpadEnter': e.preventDefault(); if (s === 'menu' || s === 'results') { Snd.init(); Snd.ui(); startRace(); } else if (s === 'pause') pause(false); break;
     case 'Escape': if (s === 'race') pause(true); else if (s === 'pause') pause(false); else if (s === 'results') toMenu(); break;
-    case 'KeyC': if (s === 'race') { Game.cam = (Game.cam + 1) % 3; Game.C.init = false; Store.set('cam', Game.cam); HUD.toast(CAMS[Game.cam] + ' CAMERA', INK, 900); } break;
-    case 'KeyT': if (s === 'race' && Game.race.live) { Game.race.resetCar(Game.race.cars[0]); Game.C.init = false; } break;
+    case 'KeyC': nextCam(); break;
+    case 'KeyT': resetMe(); break;
     case 'KeyR': if (s === 'race' || s === 'pause' || s === 'results') startRace(); break;
     case 'KeyM': toggleSound(); break;
     case 'Digit1': case 'Digit2': case 'Digit3': case 'Numpad1': case 'Numpad2': case 'Numpad3': if (s !== 'race') setDiff(+e.code.slice(-1)); break;
   }
 });
 addEventListener('keyup', e => { Game.keys[e.code] = false; });
-addEventListener('blur', () => { Game.keys = {}; if (Game.state === 'race') pause(true); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { Game.keys = {}; pause(true); if (Snd.ready) Snd.ac.suspend(); } else if (Snd.ready) Snd.ac.resume(); });
+addEventListener('blur', () => { Game.keys = {}; Pad.clear(); if (Game.state === 'race') pause(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { Game.keys = {}; Pad.clear(); pause(true); if (Snd.ready) Snd.ac.suspend(); } else if (Snd.ready) Snd.ac.resume(); });
 
 // ---------------------------------------------------------------- effects ----
 function wheelPos(c, i, out) { const x = i < 2 ? (i ? -.8 : .8) : (i === 3 ? -.78 : .78), z = i < 2 ? 1.86 : -1.56, s = Math.sin(c.psi), k = Math.cos(c.psi); out.x = c.x + k * x + s * z; out.z = c.z - s * x + k * z; const o = c.o, d = (out.x - o.x) * o.nx + (out.z - o.z) * o.nz, a = (out.x - o.x) * o.tx + (out.z - o.z) * o.tz; out.y = crossY(o, d) + a * o.grade; out.d = d; return out; }
@@ -5655,13 +5725,14 @@ function camera(dt) {
   if (G.state === 'menu' || G.state === 'results' || me.fin) { // television cameras
     const tv = G.tv; tv.t -= dt; if (tv.t <= 0) { tv.n = (tv.n || 0) + 1; tv.mode = [0, 1, 0, 2][tv.n % 4]; tv.t = tv.mode === 0 ? 7.5 : 7; tv.who = G.state === 'menu' ? [0, 1, 2, 0][tv.n % 4] : 0; if (tv.mode === 0) { const c = race.cars[tv.who], s = c.s + (c.speed || 40) * 3.4, o = trackAt(G.T, s, {}), sd = Math.abs(o.k) > .002 ? -Math.sign(o.k) : (tv.n & 2 ? 1 : -1), d = sd * ((sd > 0 ? o.bl : o.br) - .7); tv.p = new V3(o.x + o.nx * d, crossY(o, d) + 1.9, o.z + o.nz * d); } tv.a = tv.n * 1.9; tv.init = false; }
     const f = G.cars[tv.who || 0], c = race.cars[tv.who || 0]; if (tv.mode === 0) { cam.position.copy(tv.p); const d = Math.hypot(f.rx - tv.p.x, f.rz - tv.p.z); fov = clamp(1250 / (d + 10), 14, 62); _v.set(f.rx, f.ry + .7, f.rz); } else { tv.a += dt * (tv.mode === 1 ? .16 : .09); const a = f.rpsi + Math.PI + tv.a % TAU, r = tv.mode === 1 ? 7.6 : 27, h = tv.mode === 1 ? 1.9 : 13; const x = f.rx + Math.sin(a) * r, z = f.rz + Math.cos(a) * r; cam.position.set(x, Math.max(f.ry + h, G.T.height(x, z, true) + 1.2), z); _v.set(f.rx, f.ry + .6, f.rz); fov = tv.mode === 1 ? 52 : 46; } cam.lookAt(_v); G.focus = f.root.position; G.speedK = 0;
-    if (G.state === 'menu' && innerWidth > 900) { const w = innerWidth, h = innerHeight; cam.setViewOffset(w, h, -w * .20, 0, w, h); } else cam.clearViewOffset();
+    if (G.state === 'menu' && innerWidth > 900 && !Pad.on) { const w = innerWidth, h = innerHeight; cam.setViewOffset(w, h, -w * .20, 0, w, h); } else cam.clearViewOffset();
   } else {
     if (cam.view && cam.view.enabled) cam.clearViewOffset();
     if (G.cam === 2) { const sl = v > 6 ? Math.atan2(me.vy, Math.max(6, me.vx)) * .55 : 0, ty = m.rpsi + (me.vx < -2 ? 0 : sl); if (!C.init) { C.yaw = ty; C.y = m.ry; C.d = 6.6; C.sp = me.sPitch; C.init = true; } C.yaw += wrapPi(ty - C.yaw) * (1 - Math.exp(-(5.2 + v * .05) * dt)); C.y = damp(C.y, m.ry, 14, dt); if (Math.abs(C.y - m.ry) > 1.2) C.y = m.ry; C.sp = damp(C.sp, me.sPitch, 5, dt); C.d = damp(C.d, 6.5 + v * .013 - clamp(me.ax, -30, 15) * .022 * -1, 5, dt); const sx = Math.sin(C.yaw), cz = Math.cos(C.yaw), h = 2.15 - Math.sin(C.sp) * C.d; cam.position.set(m.rx - sx * C.d + sh(1), C.y + h + sh(2), m.rz - cz * C.d + sh(3)); _v.set(m.rx + sx * 7, C.y + .95 + Math.sin(C.sp) * 7, m.rz + cz * 7); cam.lookAt(_v); fov = 56 + sstep(25, 92, v) * 15; vpy = .56; }
     else { m.root.updateMatrixWorld(true); const onb = G.cam === 0; _v.set(0, onb ? 1.27 : .925, onb ? -.50 : -.06).applyMatrix4(m.body.matrixWorld); cam.position.copy(_v); cam.position.x += sh(1) * .25; cam.position.y += sh(2) * .25; const lk = clamp(me.delta * 1.0 + me.r * .05, -.20, .20); if (!C.init) { C.lk = 0; C.init = true; } C.lk = damp(C.lk || 0, lk, 6, dt); _v.set(Math.sin(C.lk) * 10, (onb ? 1.27 - 2.0 : .925 - 1.15), Math.cos(C.lk) * 10).applyMatrix4(m.body.matrixWorld); _q.setFromRotationMatrix(m.body.matrixWorld); cam.up.set(0, 1, 0).applyQuaternion(_q); cam.lookAt(_v); cam.rotateZ(sh(4) * .12); fov = (onb ? 62 : 64) + sstep(25, 92, v) * 12; vpy = .55; }
     G.focus = m.root.position; G.speedK = damp(G.speedK, sstep(48, 90, v), 4, dt);
   }
+  if (cam.aspect < 1.25) fov = Math.min(100, 2 * Math.atan(Math.tan(fov * Math.PI / 360) * Math.min(1.75, 1.25 / cam.aspect)) * 180 / Math.PI); // upright phone: keep the road in view
   cam.fov = G.state === 'menu' || me.fin ? damp(cam.fov, fov, 9, dt) : damp(cam.fov, fov, 6, dt); const u = Gfx.compMat.uniforms; u.uSpeed.value = G.speedK; u.uVP.value.set(vpx, vpy);
 }
 
@@ -5685,7 +5756,7 @@ function guardContext(canvas) {
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); Gfx.lost = true; Gfx.lite = true; Store.set('lite', Date.now()); pause(true); $('load').classList.remove('gone'); $('load-t').textContent = 'Graphics were interrupted. Redrawing…'; clearTimeout(guardContext.t); guardContext.t = setTimeout(() => { if (Gfx.lost) location.reload(); }, 6000); });
   canvas.addEventListener('webglcontextrestored', () => setTimeout(() => { try { Gfx.lost = false; Gfx.maxTex = Math.min(Gfx.maxTex, 4096); Gfx.restore(); Perf.hold = 3000; HUD.build(); HUD.lamp = null; Screens.lw = 0; Screens.fit(); repaint(document.body); $('load').classList.add('gone'); } catch (err) { console.error(err); location.reload(); } }, 60));
 }
-let rzT; addEventListener('resize', () => { resize(); clearTimeout(rzT); rzT = setTimeout(() => { Screens.fit(); const c = Screens.cur; if (c && $(c)) repaint($(c)); }, 120); });
+let rzT; addEventListener('resize', () => { resize(); clearTimeout(rzT); rzT = setTimeout(() => { Screens.fit(); const c = Screens.cur; repaint(c && $(c) ? $(c) : $('hud')); repaint($('touch')); }, 120); });
 
 // ------------------------------------------------------------------- loop ----
 function simulate(dt) { const race = Game.race; Game.acc += dt; let n = 0; const inp = readInput(); while (Game.acc >= STEP && n < 14) { race.cars.forEach((c, i) => { const p = Game.cars[i].prev || (Game.cars[i].prev = {}); p.x = c.x; p.y = c.y; p.z = c.z; p.psi = c.psi; }); race.step(STEP, inp, Game.auto); Game.acc -= STEP; n++; } if (n >= 14) Game.acc = 0; }
@@ -5695,7 +5766,7 @@ function frame(now) {
 function advance(dt) {
   const G = Game, race = G.race, me = race.cars[0]; const run = G.state !== 'pause'; if (run) { G.t += dt; simulate(dt); effects(dt); G.parts.update(dt); animateEnv(G.t); } placeCars(clamp(G.acc / STEP, 0, 1), dt); camera(run ? dt : 0); G.tick++;
   if (G.state === 'race') { HUD.update(race, G.t, G.tick);
-    if (!me.fin) { if (me.wrongT > 1) { if (G.tick % 90 === 0) HUD.toast('WRONG WAY!', REDP, 1300, true); } else if (me.surf >= 2 && me.speed < 6 && race.live) { G.off += dt; if (G.off > 3) { HUD.toast('PRESS T TO RESET', REDP, 1600); G.off = -4; } } else G.off = Math.min(G.off, 0); }
+    if (!me.fin) { if (me.wrongT > 1) { if (G.tick % 90 === 0) HUD.toast('WRONG WAY!', REDP, 1300, true); } else if (me.surf >= 2 && me.speed < 6 && race.live) { G.off += dt; if (G.off > 3) { HUD.toast(Pad.on ? 'TAP ↺ TO RESET' : 'PRESS T TO RESET', REDP, 1600); G.off = -4; } } else G.off = Math.min(G.off, 0); }
     if (me.fin && G.finT > 0) { G.finT -= dt; if (G.finT <= 0) { G.state = 'results'; Screens.results(race, G.newRec); Screens.show('results'); } } }
   if (G.state === 'results' && G.tick % 20 === 0) Screens.results(race, G.newRec);
   const cam = Gfx.cam; if (Snd.ready) { cam.getWorldDirection(_v); Snd.update(me, [race.cars[1], race.cars[2]], { x: cam.position.x, z: cam.position.z, yaw: Math.atan2(_v.x, _v.z) }, G.state === 'race' ? G.cam : 2, G.state === 'race' || (G.state === 'results'), dt); Snd.ac.state === 'running' && Snd.set(Snd.game.gain, G.state === 'race' ? 1 : G.state === 'results' ? .35 : 0, .1); }
@@ -5706,13 +5777,13 @@ async function boot() {
   const say = s => { $('load-t').textContent = s; return new Promise(r => setTimeout(r, 30)); };
   try {
     await Promise.all(['40px "Gochi Hand"', '40px "Patrick Hand"', '40px "Cabin Sketch"'].map(f => document.fonts.load(f, 'ABC'))).catch(() => { });
-    await say('Sharpening pencils…'); Gfx.lite = Date.now() - Store.get('lite', 0) < 864e5; guardContext($('c')); Gfx.init($('c')); const r = Gfx.r; U.tPaper.value = texPaper(); U.tHatch.value = texHatch(); U.tAtlas.value = buildAtlas();
+    await say('Sharpening pencils…'); Gfx.lite = matchMedia('(pointer:coarse)').matches || Date.now() - Store.get('lite', 0) < 864e5; guardContext($('c')); Gfx.init($('c')); const r = Gfx.r; U.tPaper.value = texPaper(); U.tHatch.value = texHatch(); U.tAtlas.value = buildAtlas();
     await say('Sketching mountains and sky…'); U.tHor.value = texHorizon(Gfx.maxTex); U.tCloud.value = texClouds(Gfx.maxTex); U.tSun.value = texSun(); Gfx.dome();
     await say('Tracing the circuit…'); const T = Game.T = buildTrack(); makeTerrain(T); buildTerrain(T); buildRoad(T);
     await say('Drawing grandstands and trees…'); buildScenery(T);
     await say('Colouring the racing cars…'); Game.cars = [0, 1, 2].map(buildCar); Game.race = new Race(T); Game.parts = new Particles(); Game.skids = new Skids(); resize(); Gfx.scene.updateMatrixWorld(true); Gfx.bakeStatic(-60, -350, 960);
-    Game.cam = Store.get('cam', 2); HUD.init(T); Screens.init(); document.querySelectorAll('.dif').forEach(b => b.onclick = () => { Snd.init(); setDiff(+b.dataset.d); canvasFocus(); });
-    const on = (id, f) => $(id).onclick = () => { Snd.init(); Snd.ui(); f(); canvasFocus(); }; on('start', startRace); on('resume', () => pause(false)); on('restart', startRace); on('tomenu', toMenu); on('again', startRace); on('tomenu2', toMenu); on('snd', toggleSound); on('snd2', toggleSound); on('full', () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => { }); });
+    Game.cam = Store.get('cam', 2); HUD.init(T); Screens.init(); Pad.init({ pause: () => pause(true), cam: nextCam, reset: resetMe }); document.querySelectorAll('.dif').forEach(b => b.onclick = () => { Snd.init(); setDiff(+b.dataset.d); canvasFocus(); });
+    const on = (id, f) => $(id).onclick = () => { Snd.init(); Snd.ui(); f(); canvasFocus(); }; on('start', () => { Pad.wide(); startRace(); }); on('resume', () => pause(false)); on('restart', startRace); on('tomenu', toMenu); on('again', startRace); on('tomenu2', toMenu); on('snd', toggleSound); on('snd2', toggleSound); on('full', () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => { }); });
     toMenu(); placeCars(1, 0); camera(.016); Gfx.render(0, Game.focus); $('load').classList.add('gone'); try { sessionStorage.removeItem('gp-try'); } catch (x) { } requestAnimationFrame(frame);
   } catch (e) { console.error(e); const gl = /webgl/i.test(e.message + ''); let n = 9; try { n = +sessionStorage.getItem('gp-try') || 0; sessionStorage.setItem('gp-try', n + 1); } catch (x) { }
     if (gl && n < 3) { $('load-t').textContent = 'Waiting for the graphics card…'; setTimeout(() => location.reload(), 1500 + n * 1500); return; }
@@ -5720,6 +5791,6 @@ async function boot() {
 }
 boot();
 
-window.GP = { Game, Gfx, Perf, Env, HUD, Snd, advance, startRace, toMenu };
+window.GP = { Game, Gfx, Perf, Env, HUD, Pad, Snd, advance, startRace, toMenu };
 })();
 </script></body></html>
