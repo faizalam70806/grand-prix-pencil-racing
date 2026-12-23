@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Grand Prix — Pencil Racing</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 28 8 20 24 4l4 4L12 24z' fill='%23ffd21c' stroke='%23222' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+/* Handwriting fonts (SIL Open Font License 1.1): Patrick Hand © Patrick Wagesreiter; Gochi Hand © Huerta Tipografica; Cabin Sketch © Pablo Impallari, Igino Marini. */
+@font-face{font-family:"Patrick Hand";src:url(data:font/woff2;base64,%%PATRICK%%) format("woff2")}
+@font-face{font-family:"Gochi Hand";src:url(data:font/woff2;base64,%%GOCHI%%) format("woff2")}
+@font-face{font-family:"Cabin Sketch";src:url(data:font/woff2;base64,%%CABIN%%) format("woff2")}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#fbf7ea;color:#2b2b33;font-family:"Patrick Hand",cursive;user-select:none;-webkit-user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+canvas.bg{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.sheet,.panel,.btn,.dif,kbd,#lights{position:relative;isolation:isolate}
+.screen{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:5}
+.screen.show{display:flex}
+.sheet{--k:1;flex:none;transform:scale(var(--k)) rotate(-.6deg);padding:26px 34px 24px}
+#menu{justify-content:flex-start}
+#menu .sheet{width:548px;padding:24px 34px 22px 64px;transform-origin:left center;margin-left:12px}
+#logo{display:block;margin:0 auto 0 -6px}
+.sub{text-align:center;font-size:21px;letter-spacing:.5px;margin:2px 0 10px}
+h2{font:400 46px "Gochi Hand",cursive;text-align:center;line-height:1;margin-bottom:12px}
+h3{font:400 21px "Gochi Hand",cursive;margin:4px 0 5px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible{outline:3px dashed #2360d6;outline-offset:2px}
+.difs{display:flex;gap:10px}
+.dif{flex:1;height:48px;font:400 23px "Gochi Hand",cursive;transition:transform .12s}
+.dif.on{color:#fffdf2}
+.dif:hover,.btn:hover{transform:rotate(-1deg) scale(1.03)}
+.btn{display:block;width:100%;height:50px;font:400 25px "Gochi Hand",cursive;margin-top:9px;transition:transform .12s}
+.btn.yel{height:78px;font-size:42px;letter-spacing:1px;margin-top:14px}
+.row{display:flex;gap:10px}.row .btn{height:42px;font-size:20px}
+.keys{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;font-size:17px;margin-top:12px;line-height:25px}
+.keys div{display:flex;gap:7px;align-items:center;white-space:nowrap}
+kbd{font:16px/24px "Patrick Hand",cursive;min-width:26px;padding:0 7px;text-align:center;display:inline-block}
+#rec{text-align:center;font-size:18px;margin-top:7px;color:#5a5b66}
+#pause .sheet{width:380px}
+#pause{background:rgba(251,247,234,.45)}
+#results .sheet{width:700px}
+#r-title{color:#d3291f;font-size:56px;margin-bottom:4px}
+table{width:100%;border-collapse:collapse;font-size:23px;margin:8px 0}
+th{font:400 17px "Patrick Hand",cursive;text-align:left;color:#5a5b66;border-bottom:2px solid #2b2b33;padding:2px 8px}
+td{padding:7px 8px;border-bottom:1.5px dashed #9aa}
+td:first-child{font-size:30px;width:44px}
+td i,#h-order i{display:inline-block;width:15px;height:15px;border-radius:52% 48% 45% 55%;border:1.8px solid #2b2b33;margin-right:9px;vertical-align:-1px}
+tr.me td{background:rgba(255,214,31,.36)}.fl{color:#d3291f}
+.small{font-size:17px;color:#5a5b66;text-align:center;line-height:1.45;white-space:pre-wrap}.new{color:#7b3fb0;font-size:22px}
+#hud{position:fixed;inset:0;pointer-events:none;display:none;--h:1;z-index:3}#hud.show{display:block}
+.panel{position:absolute;zoom:var(--h)}
+#h-pos{left:20px;top:18px;width:178px;height:108px;padding:8px 18px}
+#p-num{font:400 84px/84px "Patrick Hand",cursive;-webkit-text-stroke:1.5px;color:#d3291f}#p-suf{font:400 28px "Gochi Hand",cursive;vertical-align:32px;margin-left:3px}
+#lap{position:absolute;right:16px;bottom:13px;font:400 23px "Patrick Hand",cursive}
+#h-time{left:50%;top:18px;width:330px;height:86px;margin-left:-165px;text-align:center;padding-top:9px}
+#t-now{font:400 43px/41px "Patrick Hand",cursive;font-variant-numeric:tabular-nums}
+#t-row{display:flex;justify-content:center;gap:20px;font-size:18px;line-height:22px}#t-row b{font-weight:400;color:#6a6b76}
+#h-order{right:20px;top:18px;width:228px;padding:14px 18px 12px;font-size:20px;line-height:27px}#h-order div{display:flex;align-items:center}#h-order span:last-child{margin-left:auto;font-size:18px;color:#5a5b66}#h-order .me{color:#c3241a}
+#h-map{left:20px;bottom:20px;width:256px;height:162px;padding:10px}
+#speedo{position:absolute;right:16px;bottom:14px;zoom:var(--h)}
+#lights{position:absolute;left:50%;top:122px;width:380px;height:88px;margin-left:-190px;opacity:0;transform:translateY(-24px);transition:.35s;zoom:var(--h)}#lights.show{opacity:1;transform:none}
+#toast{position:absolute;left:0;right:0;top:27%;text-align:center;font:400 44px "Patrick Hand",cursive;opacity:0;text-shadow:0 0 6px #fffaf0,0 0 6px #fffaf0,2px 2px 0 #fffaf0,-2px -2px 0 #fffaf0,2px -2px 0 #fffaf0,-2px 2px 0 #fffaf0;transition:opacity .25s}#toast.big{font:400 84px "Gochi Hand",cursive}#toast.show{opacity:1;animation:pop .28s ease-out}
+@keyframes pop{from{transform:scale(1.5) rotate(-4deg)}to{transform:rotate(-1deg)}}
+#load{position:fixed;inset:0;z-index:9;background:#fbf7ea repeating-linear-gradient(0deg,transparent 0 27px,#bcd8ef 27px 28px),repeating-linear-gradient(90deg,transparent 0 27px,#bcd8ef 27px 28px);background-blend-mode:multiply;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .5s}#load.gone{opacity:0;pointer-events:none}
+#load b{font:400 62px "Gochi Hand",cursive;color:#d3291f}#load-t{font-size:26px;max-width:720px;padding:0 24px;text-align:center}
+#retry{margin-top:22px;padding:10px 34px;font:400 30px "Gochi Hand",cursive;background:#ffd61f;border:3px solid #2b2b33;border-radius:9px 5px 11px 6px}
+@media (max-width:900px){#menu{justify-content:center}#menu .sheet{transform-origin:center;margin:0}#h-order{display:none}}
+@media (prefers-reduced-motion:reduce){#toast.show{animation:none}}
+</style></head><body>
+<canvas id="c" aria-label="Grand Prix racing game"></canvas>
+<div id="hud">
+<div class="panel" id="h-pos"><span id="p-num">1</span><span id="p-suf">ST</span><div id="lap">LAP 1/3</div></div>
+<div class="panel" id="h-time"><div id="t-now">0:00.000</div><div id="t-row"><span><b>LAP</b> <span id="t-lap"></span></span><span><b>BEST</b> <span id="t-best"></span></span></div></div>
+<div class="panel" id="h-order"><div id="o0"><i></i><span id="on0"></span><span id="og0"></span></div><div id="o1"><i></i><span id="on1"></span><span id="og1"></span></div><div id="o2"><i></i><span id="on2"></span><span id="og2"></span></div></div>
+<div class="panel" id="h-map"><canvas id="minimap"></canvas></div><canvas id="speedo"></canvas>
+<div id="lights"></div><div id="toast" role="status"></div></div>
+<div class="screen" id="menu"><div class="sheet" data-m="1"><canvas id="logo" role="img" aria-label="Grand Prix"></canvas><div class="sub">Pencil Racing · 3 laps · 3.85 km · 3 drivers</div>
+<h3>DIFFICULTY</h3><div class="difs"><button class="dif" data-d="1">1 · EASY</button><button class="dif" data-d="2">2 · MEDIUM</button><button class="dif" data-d="3">3 · HARD</button></div><div id="rec"></div>
+<button class="btn yel" id="start">START RACE</button>
+<div class="keys"><div><kbd>W</kbd><kbd>↑</kbd>Accelerate</div><div><kbd>S</kbd><kbd>↓</kbd>Brake / reverse</div><div><kbd>A</kbd><kbd>D</kbd>Steering</div><div><kbd>C</kbd>Change camera</div><div><kbd>T</kbd>Reset car to track</div><div><kbd>R</kbd>Restart race</div><div><kbd>Esc</kbd>Pause</div><div><kbd>M</kbd>Toggle sound</div></div>
+<div class="row"><button class="btn" id="snd"><span>SOUND: ON</span></button><button class="btn" id="full">FULLSCREEN</button></div></div></div>
+<div class="screen" id="pause"><div class="sheet"><h2>PAUSED</h2><button class="btn yel" id="resume">RESUME</button><button class="btn" id="restart">RESTART RACE</button><button class="btn" id="snd2"><span>SOUND: ON</span></button><button class="btn" id="tomenu">MAIN MENU</button></div></div>
+<div class="screen" id="results"><div class="sheet"><h2 id="r-title"></h2><div class="small">RACE RESULTS · 3 LAPS</div><table><thead><tr><th></th><th>DRIVER</th><th>TIME</th><th>BEST LAP</th><th>TOP KM/H</th></tr></thead><tbody id="r-body"></tbody></table><div class="small" id="r-laps"></div><div class="small" id="r-rec"></div><div class="small" id="r-note"></div><button class="btn yel" id="again">RACE AGAIN</button><button class="btn" id="tomenu2">MAIN MENU</button></div></div>
+<div id="load"><b>GRAND PRIX</b><div id="load-t">Opening the sketchbook…</div><button id="retry" hidden>TRY AGAIN</button></div>
+<script>%%THREE%%</script>
+<script>
+(() => { 'use strict';
+%%GAME%%
+window.GP = { Game, Gfx, Perf, Env, HUD, Snd, advance, startRace, toMenu };
+})();
+</script></body></html>
